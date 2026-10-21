@@ -27,10 +27,7 @@ const imageUrl = new URL(image, Astro.site);
     <title>{documentTitle}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2" />
-    <link rel="shortcut icon" href="/favicon.ico?v=2" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -47,7 +44,6 @@ const imageUrl = new URL(image, Astro.site);
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="p:domain_verify" content="485d0834fb682f692cd0c2e316b227a8" />
     {jsonLd ? <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} /> : null}
-    <script is:inline>document.documentElement.classList.add("js");</script>
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
       function gtag() { dataLayer.push(arguments); }
@@ -107,20 +103,6 @@ const imageUrl = new URL(image, Astro.site);
           box.hidden = true;
           if (choice === "granted") window.zunrelVitals();
         });
-      })();
-    </script>
-    <script is:inline>
-      (function () {
-        var hd = document.querySelector(".hd");
-        function onScroll() { hd.classList.toggle("scrolled", window.scrollY > 8); }
-        onScroll();
-        window.addEventListener("scroll", onScroll, { passive: true });
-        var items = document.querySelectorAll(".cards li, .comm, .letter, .grid, .prose figure, .sl");
-        if (!("IntersectionObserver" in window)) return;
-        var io = new IntersectionObserver(function (entries) {
-          entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-        }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-        items.forEach(function (el) { el.classList.add("rv"); io.observe(el); });
       })();
     </script>
     <script is:inline>

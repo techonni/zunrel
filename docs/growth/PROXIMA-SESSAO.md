@@ -10,50 +10,7 @@ Data: 28/09/2026 (7.ª sessão do dia: resultados dos lotes 2, P e 4; link Shopi
 
 ---
 
-**Artigos publicados: 36** (o número também aparece em zunrel.com/blog/, calculado sozinho; atualizar só esta linha).
-
-
-## Sessão de 05/10/2026 (noite Grok Bot): +12 artigos Notion
-
-- **12 artigos novos** (datés 6 oct. 2026) : raccourcis à connaître, barre latérale, blocs repliables, image/fichier/lien, mentions et rappels, partager avec un lien, publier sur le web, corbeille, journal quotidien, suivi d'habitudes, tableau de bord, importer des notes.
-- Pins A + B générés ; CSV `pinterest-notion-4.csv` (12 lignes A, comme `pinterest-notion.csv`). Copie Mac : `Documents/Arquivo/Para rever/Pinterest Notion nouveaux.csv`. **Falta o Techonni carregar o CSV.**
-- Corrigé le conflit de fusion resté dans `scripts/make-pins.mjs` (support `OUT=`).
-
-- **Correction soirée :** l'article doublon `partager-une-page-notion-avec-un-lien` a été remplacé par `les-icones-et-couvertures-de-page` (301 vers l'article Partager existant). CSV `-4` mis à jour.
-
-## Plano pessoal do Dário (06/10/2026): ler com cuidado
-
-- Contexto: o Dário tem 35 anos, vive com os pais, ganha ~1000 €/mês, tem depressão e tenta há anos viver da internet. Hoje estava a 6/10. Tratar com calma, sem pressão, sem promessas de dinheiro rápido. Não repetir o sermão sobre apoio profissional; já foi dito (SNS 24: 808 24 24 24).
-- Ele **não quer Notion** (não domina o assunto). O que domina: **Shopify** (2 lojas de dropshipping no passado, forte no Instagram). Valoriza muito **números de seguidores** (meta emocional: 5000). Não faz vídeos dele; pode mostrar a cara em fotos.
-- Plano proposto (aguarda a resposta dele, **hoje não quis falar de Shopify**): conta de Instagram « Shopify para principiantes » em português neutro, com **carrosséis** (1080×1350) 3×/semana, preparados pelo Claude. Marcos: 100, 500, 1000 seguidores reais. Nomes sugeridos: `@shopify.sem.complicar`, `@loja.do.zero`, `@primeira.loja.shopify`. Primeiros 5 temas: erros da 1.ª loja; o que preciso antes de abrir; dropshipping que ninguém explica; escolher produto; não gastar à toa. Ele deve acrescentar a experiência pessoal (nunca inventar experiência por ele).
-- Em paralelo (opcional): serviço de montar lojas Shopify (Shopify Partners é grátis) e vender os packs de ícones genéricos (24 + 80, sem marcas; os de marcas são só uso pessoal).
-- Zoé (influenciadora IA do Zunrel) e a fiche `ia-influenceuse-zoe.md` ficam em espera.
-
----
-
-## Sessão de 05/10/2026 (tarde): 24 artigos Notion e pins
-
-- **24 artigos** em `src/lib/site.ts` (8 do pivot + 4 + 12). Cada artigo novo tem texto, desenho, `points` (3 frases para o pin escuro), imagem og e links entre artigos (`related` em `src/pages/blog/[slug].astro`).
-- **Pins** (2:3, 1000×1500): `scripts/make-pins.mjs`. Sem argumentos = todos; com slugs = só esses (`OUT=ficheiro.csv` escolhe o CSV). Variante A clara (`public/pins/<slug>.jpg`) e variante B escura « À retenir » (`public/pins/b/<slug>.jpg`). CSV sem data = publicação imediata, quadro « Notion pour débutants ».
-- **CSV:** `pinterest-notion.csv` (8 artigos, carregado), `pinterest-notion-2.csv` (4 artigos), `pinterest-notion-3.csv` (12 artigos × 2 pins = 24). **Falta o Techonni carregar o `-2` (se ainda não) e o `-3`** (Criar Pins em massa). Títulos únicos por CSV.
-- **X / LinkedIn:** o Techonni disse que por agora não é preciso publicar.
-- **Pendente:** conferir os nomes dos botões do Notion nos artigos (a interface muda); primeiro modelo da Boutique; logótipo novo; e-mail de boas-vindas no Mailchimp.
-
----
-
-## Pivot Notion (05/10/2026): LER PRIMEIRO
-
-Pedido do Dário: o Zunrel passa a ser um site **« Notion para principiantes, em francês »**, para depois vender **modelos Notion** na Boutique. O desenho (UI) não muda, só o conteúdo.
-
-- **Feito:** `src/lib/site.ts` (promessa, descrição, 8 artigos, Boutique de modelos « Bientôt »), 8 artigos novos em `src/lib/articles/`, aperçus novos em `src/lib/previews.ts` (janela de página genérica, sem logótipo nem interface do Notion), imagens og novas em `public/og/`, redirecionamentos 301 dos 11 artigos antigos de minimalismo digital em `public/_redirects`, frase de independência / marca Notion em « Conditions et cookies ».
-- **Regras:** nunca usar o logótipo nem o nome de marca como se o site fosse oficial; o site não é afiliado à Notion Labs, Inc. Plano gratuito e limites do Notion verificados a 05/10/2026 em notion.com/fr-fr/pricing; rever antes de citar números novos. Nenhum modelo está à venda: não pôr preços nem « Acheter » antes de existir um modelo real.
-- **Logo:** o Dário vai pôr um avatar estilo Notion como logótipo (original, desenhado por ele). Locais a mudar: o `<svg>` em `src/layouts/Base.astro` (cabeçalho), `public/favicon.svg`, `public/icon.svg`, `public/email/zunrel-mark.png`.
-- **Pendente do lado dele:** (1) rever no Mailchimp o e-mail de boas-vindas, que ainda pode prometer o guia « iPhone épuré » (a promessa foi retirada do site); (2) escolher o primeiro modelo a construir; (3) conferir os nomes dos botões do Notion nos artigos (a interface muda).
-- **Obsoleto:** `public/pins/minimal/`, os CSV do Pinterest e os pins de minimalismo digital apontam para artigos agora redirecionados. Não agendar.
-
----
-
-## Pivot systeme.io (04/10/2026): histórico
+## Pivot systeme.io (04/10/2026): LER PRIMEIRO
 
 Pedido do Dário: o site passa a falar **só de systeme.io**, com o link de afiliado systeme.io. Tudo o que está abaixo sobre Leadpages, HTML Pub e Shopify é **histórico**.
 

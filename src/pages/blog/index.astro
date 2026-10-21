@@ -2,15 +2,14 @@
 import Base from "../../layouts/Base.astro";
 import Letter from "../../components/Letter.astro";
 import PostList from "../../components/PostList.astro";
-import { f, posts } from "../../lib/site";
+import { f } from "../../lib/site";
 ---
 
-<Base title="Blog" description={f("Les articles de Zunrel : Notion pour débutants, en français. Pages, blocs, bases de données, vues, filtres et modèles à dupliquer.")} current="blog">
+<Base title="Blog" description={f("Les articles de Zunrel : une seule liste pour la semaine, apps iPhone épurées, widgets de l'écran verrouillé, to-do avec Rappels, écran d'accueil et notifications.")} current="blog">
   <main class="w">
     <section class="oh">
       <h1>Blog</h1>
-      <p>{f("Des articles courts pour bien démarrer avec Notion : une idée, un exemple, un geste à reproduire.")}</p>
-      <p>{posts.length} articles publiés</p>
+      <p>{f("Des articles courts pour un téléphone plus calme : un réglage, une méthode, une alternative plus simple.")}</p>
     </section>
     <PostList />
     <Letter id="email-blog" />
