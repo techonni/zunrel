@@ -7,19 +7,19 @@
   "theme_color": "#121212",
   "icons": [
     {
-      "src": "/apple-touch-icon.png?v=3",
+      "src": "/apple-touch-icon.png?v=4",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icon-512.png?v=3",
+      "src": "/icon-512.png?v=4",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icon.svg?v=3",
+      "src": "/icon.svg?v=4",
       "sizes": "any",
       "type": "image/svg+xml"
     }
