@@ -12,7 +12,7 @@
   <link rel="manifest" href="/manifest.webmanifest?v=7">
   <link rel="icon" href="/icon.svg?v=6" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=6">
-  <link rel="stylesheet" href="/style.css?v=7">
+  <link rel="stylesheet" href="/style.css?v=8">
 </head>
 <body>
   <div id="stage">
@@ -31,6 +31,7 @@
     <button data-a="del" title="Supprimer"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
   </div>
   <div id="pill" hidden></div>
+  <div id="fbar" hidden><span id="ftime">05:00</span><button id="fexit" type="button">Quitter</button></div>
   <button id="fab" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span id="count" hidden>0</span></button>
   <div id="scrim" hidden></div>
   <section id="sheet" aria-hidden="true">
@@ -45,11 +46,20 @@
       <label class="up">+ Vidéo<input type="file" accept="video/*" multiple data-t="video"></label>
       <label class="up">+ Audio<input type="file" accept="audio/*" multiple data-t="audio"></label>
     </div>
+    <div class="focus-row" role="group" aria-label="Mode Focus">
+      <div class="f-durs">
+        <button type="button" data-d="180">3 min</button>
+        <button type="button" data-d="300" class="on">5 min</button>
+        <button type="button" data-d="600">10 min</button>
+        <button type="button" data-d="0">Libre</button>
+      </div>
+      <button id="focus-go" type="button" class="f-go">Focus</button>
+    </div>
     <div id="notice" hidden></div>
     <h2>Vidéos</h2><div id="l-video" class="list"></div>
     <h2>Images</h2><div id="l-image" class="list"></div>
     <h2>Audio</h2><div id="l-audio" class="list"></div>
   </section>
-  <script src="/app.js?v=7"></script>
+  <script src="/app.js?v=8"></script>
 </body>
 </html>

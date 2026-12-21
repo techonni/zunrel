@@ -1,7 +1,7 @@
 (()=>{"use strict";
 const W=1080,H=1920,$=s=>document.querySelector(s);
 const stage=$("#stage"),board=$("#board"),page=$("#page"),rtop=$("#rtop"),rleft=$("#rleft"),badge=$("#badge");
-const tools=$("#tools"),pill=$("#pill"),fab=$("#fab"),sheet=$("#sheet"),scrim=$("#scrim"),count=$("#count"),notice=$("#notice");
+const tools=$("#tools"),pill=$("#pill"),fab=$("#fab"),sheet=$("#sheet"),scrim=$("#scrim"),count=$("#count"),notice=$("#notice"),fbar=$("#fbar"),ftime=$("#ftime"),fexit=$("#fexit");
 const I={play:'<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M8 5.1v13.8a1 1 0 0 0 1.5.8l11-6.9a1 1 0 0 0 0-1.7l-11-6.9A1 1 0 0 0 8 5.1z"/></svg>',
 pause:'<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
 snd:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>',
@@ -84,7 +84,7 @@ tools.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!se
 function setVisible(m,v){m.visible=v;if(!v){const x=mediaOf(m);if(x)x.pause();if(sel===m)select(null)}place(m);saveSoon(m);refresh()}
 // ---------- Pointer: items ----------
 let drag=null;
-function itemDown(ev,m){if(ev.button>0)return;ev.stopPropagation();ev.preventDefault();const c=ev.target.dataset&&ev.target.dataset.c;
+function itemDown(ev,m){if(inFocus||ev.button>0)return;ev.stopPropagation();ev.preventDefault();const c=ev.target.dataset&&ev.target.dataset.c;
  drag={m,c,sx:ev.clientX,sy:ev.clientY,ox:m.x,oy:m.y,ow:m.w,oh:m.h,moved:false,was:sel===m};
  if(sel!==m)select(m);try{ev.currentTarget.setPointerCapture(ev.pointerId)}catch(_){}}
 addEventListener("pointermove",ev=>{if(drag){const d=drag,m=d.m,dx=(ev.clientX-d.sx)/S,dy=(ev.clientY-d.sy)/S;if(Math.abs(dx)+Math.abs(dy)>3/S)d.moved=true;
@@ -97,7 +97,7 @@ function up(){if(drag){const d=drag;drag=null;if(d.moved)saveSoon(d.m);else if(d
  if(pan){const p=pan;pan=null;board.classList.add("back");board.style.transform="";setTimeout(()=>{board.classList.remove("back");placeTools()},560);if(!p.moved)select(null)}}
 addEventListener("pointerup",up);addEventListener("pointercancel",up);
 // ---------- Elastic canvas ----------
-let pan=null;stage.addEventListener("pointerdown",ev=>{if(ev.button>0)return;board.classList.remove("back");pan={sx:ev.clientX,sy:ev.clientY,moved:false}});
+let pan=null;stage.addEventListener("pointerdown",ev=>{if(ev.button>0)return;if(inFocus){pokeFocus();return}board.classList.remove("back");pan={sx:ev.clientX,sy:ev.clientY,moved:false}});
 // ---------- Drawer ----------
 function openSheet(o){sheet.classList.toggle("open",o);sheet.setAttribute("aria-hidden",!o);scrim.hidden=!o;if(o){select(null);renderLists()}}
 fab.addEventListener("click",()=>openSheet(!sheet.classList.contains("open")));scrim.addEventListener("click",()=>openSheet(false));$("#close").addEventListener("click",()=>openSheet(false));
@@ -125,5 +125,59 @@ function refresh(){const n=items.filter(playing).length;count.textContent=n;coun
  const metas=(await tx("items","readonly",s=>s.getAll()))||[];metas.sort((a,b)=>a.created-b.created);
  for(const m of metas){const b=await tx("files","readonly",s=>s.get(m.id));if(!b)continue;maxZ=Math.max(maxZ,m.z||1);items.push(m);build(m,b)}}
  catch(e){console.warn(e);note("Stockage local indisponible (navigation privée ?).")}refresh()})();
-window.__db={get items(){return items},mediaOf,play};
+
+// ---------- Mode Focus ----------
+let inFocus=false,focusDur=300,focusEnd=0,focusInt=null,focusLitT=null,wakeLock=null;
+sheet.querySelectorAll(".f-durs button").forEach(b=>b.addEventListener("click",()=>{
+  focusDur=Number(b.dataset.d)||0;
+  sheet.querySelectorAll(".f-durs button").forEach(x=>x.classList.toggle("on",x===b));
+}));
+function pokeFocus(){
+  fbar.classList.add("lit");
+  clearTimeout(focusLitT);
+  focusLitT=setTimeout(()=>fbar.classList.remove("lit"),3200);
+}
+async function acquireWake(){
+  try{if(navigator.wakeLock&&navigator.wakeLock.request)wakeLock=await navigator.wakeLock.request("screen")}catch(_){}
+}
+function releaseWake(){
+  try{if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}catch(_){}
+}
+document.addEventListener("visibilitychange",()=>{if(inFocus&&document.visibilityState==="visible")acquireWake()});
+function tickFocus(){
+  const rem=Math.max(0,Math.ceil((focusEnd-Date.now())/1000));
+  ftime.textContent=String(Math.floor(rem/60)).padStart(2,"0")+":"+String(rem%60).padStart(2,"0");
+  if(rem<=0)exitFocus();
+}
+function startFocus(){
+  inFocus=true;
+  select(null);
+  openSheet(false);
+  for(const m of items)if(m.type==="audio"||m.visible)play(m);
+  document.body.classList.add("focus");
+  fbar.hidden=false;
+  pokeFocus();
+  clearInterval(focusInt);
+  if(focusDur>0){focusEnd=Date.now()+focusDur*1000;tickFocus();focusInt=setInterval(tickFocus,250)}
+  else{focusEnd=0;ftime.textContent="Focus"}
+  acquireWake();
+  refresh();
+}
+function exitFocus(){
+  if(!inFocus)return;
+  inFocus=false;
+  clearInterval(focusInt);focusInt=null;
+  clearTimeout(focusLitT);focusLitT=null;
+  document.body.classList.remove("focus");
+  fbar.hidden=true;
+  fbar.classList.remove("lit");
+  for(const m of items){const x=mediaOf(m);if(x)x.pause()}
+  releaseWake();
+  refresh();
+}
+$("#focus-go").addEventListener("click",startFocus);
+fexit.addEventListener("click",ev=>{ev.stopPropagation();exitFocus()});
+fbar.addEventListener("pointerdown",ev=>ev.stopPropagation());
+addEventListener("keydown",ev=>{if(inFocus&&ev.key==="Escape")pokeFocus()});
+window.__db={get items(){return items},get inFocus(){return inFocus},mediaOf,play,startFocus,exitFocus};
 })();
