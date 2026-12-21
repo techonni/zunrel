@@ -2,107 +2,54 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Météo">
-  <title>Météo</title>
-  <link rel="manifest" href="/manifest.webmanifest?v=6">
+  <meta name="apple-mobile-web-app-title" content="Dreamboard">
+  <title>Dreamboard</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=7">
   <link rel="icon" href="/icon.svg?v=6" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=6">
-  <link rel="stylesheet" href="/style.css?v=6">
+  <link rel="stylesheet" href="/style.css?v=7">
 </head>
 <body>
-  <main>
-    <header><h1>Météo</h1><button id="refresh" aria-label="Actualiser"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span id="updated">—</span></button></header>
-    <div id="cards"></div>
-
-    <section id="radio-card" class="radio-card" role="button" tabindex="0" aria-label="Ouvrir Radio Encouragement 108.5 FM">
-      <div class="rc-top">
-        <span class="rc-live"><span class="dot"></span><span id="rc-live-label">EN DIRECT</span></span>
-        <span class="rc-freq">108.5 FM · Talk-show</span>
-      </div>
-      <div class="rc-main">
-        <div class="rc-info">
-          <div class="rc-title">Radio Encouragement</div>
-          <div class="rc-sub"><span id="rc-chapter-preview">Dialogue &amp; encouragements</span> · <span id="rc-duration">26 min</span></div>
-        </div>
-        <button id="rc-play-btn" class="rc-play" type="button" aria-label="Écouter Radio Encouragement">
-          <svg id="rc-play-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>
-        </button>
-      </div>
-    </section>
-  </main>
-
-  <div id="radio-overlay" class="ro" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Radio Encouragement 108.5 FM">
-    <div class="ro-inner">
-      <div class="ro-top">
-        <div class="ro-brand">
-          <span class="ro-dot" id="ro-dot"></span>
-          <span class="ro-station">108.5 FM · RADIO ENCOURAGEMENT</span>
-        </div>
-        <div class="ro-top-right">
-          <span id="ro-clock" class="ro-clock">00:00 / 26:30</span>
-          <button id="ro-close" class="ro-icon-btn" type="button" aria-label="Fermer la radio">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <div class="ro-stage">
-        <div class="ro-eq" id="ro-eq" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-        </div>
-        <div id="ro-speaker" class="ro-speaker">À L'ANTENNE · LÉO</div>
-        <div id="ro-subtitle-wrap" class="ro-sub-wrap">
-          <p id="ro-subtitle" class="ro-subtitle">Appuie sur Lecture pour lancer Radio Encouragement sur 108.5 FM.</p>
-        </div>
-      </div>
-
-      <div class="ro-progress">
-        <div id="ro-ch-label" class="ro-ch-label">Chapitre 1 / 8 · Ouverture · Bienvenue sur 108.5 FM</div>
-        <input id="ro-seek" class="ro-seek" type="range" min="0" max="1590" step="1" value="0" aria-label="Position dans l'émission">
-        <div class="ro-times">
-          <span id="ro-elapsed">00:00</span>
-          <span id="ro-total">26:30</span>
-        </div>
-      </div>
-
-      <div class="ro-controls">
-        <button id="ro-prev" class="ro-ctrl" type="button" aria-label="Chapitre précédent">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-        </button>
-        <button id="ro-rew" class="ro-ctrl ro-ctrl-sm" type="button" aria-label="Reculer de 15 secondes">-15s</button>
-        <button id="ro-play" class="ro-play-main" type="button" aria-label="Lecture ou pause">
-          <svg id="ro-play-svg" viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>
-        </button>
-        <button id="ro-fwd" class="ro-ctrl ro-ctrl-sm" type="button" aria-label="Avancer de 15 secondes">+15s</button>
-        <button id="ro-next" class="ro-ctrl" type="button" aria-label="Chapitre suivant">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
-        </button>
-      </div>
-
-      <div class="ro-pills">
-        <button id="ro-speed" class="ro-pill" type="button">Vitesse · 1,0×</button>
-        <button id="ro-sub-toggle" class="ro-pill on" type="button">Sous-titres</button>
-        <button id="ro-chapters-btn" class="ro-pill" type="button">Chapitres</button>
-      </div>
-
-      <div id="ro-drawer" class="ro-drawer" aria-hidden="true">
-        <div class="ro-drawer-hd">
-          <span>Chapitres · 8 segments</span>
-          <button id="ro-drawer-close" class="ro-drawer-x" type="button" aria-label="Fermer les chapitres">Fermer</button>
-        </div>
-        <div id="ro-chapter-list" class="ro-chapter-list"></div>
-      </div>
+  <div id="stage">
+    <div id="board">
+      <div id="rtop" class="ruler"></div>
+      <div id="rleft" class="ruler"></div>
+      <div id="page"><div id="empty">Touchez le bouton en bas à droite pour ajouter images, vidéos et audio</div></div>
+      <div id="badge">9:16 · 1080 × 1920 px</div>
     </div>
-    <audio id="radio-audio" preload="metadata" playsinline></audio>
   </div>
-
-  <script src="/app.js?v=6"></script>
-  <script src="/radio-cues.js?v=6"></script>
-  <script src="/radio.js?v=6"></script>
+  <div id="tools" hidden>
+    <button data-a="play" title="Lecture / Pause"></button>
+    <button data-a="mute" title="Son / Muet"></button>
+    <button data-a="front" title="Premier plan"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg></button>
+    <button data-a="hide" title="Masquer"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.6 6.6C4.4 8.1 3 12 3 12s4 6 9 6a8.7 8.7 0 0 0 4.3-1.1"/></svg></button>
+    <button data-a="del" title="Supprimer"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+  </div>
+  <div id="pill" hidden></div>
+  <button id="fab" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span id="count" hidden>0</span></button>
+  <div id="scrim" hidden></div>
+  <section id="sheet" aria-hidden="true">
+    <div class="grab"></div>
+    <div class="sh-hd"><h1>Dreamboard</h1><button id="close" aria-label="Fermer">✕</button></div>
+    <div class="row">
+      <button id="all-on" class="pri">▶ Tout lancer</button>
+      <button id="all-off">❚❚ Tout arrêter</button>
+    </div>
+    <div class="row">
+      <label class="up">+ Image<input type="file" accept="image/*" multiple data-t="image"></label>
+      <label class="up">+ Vidéo<input type="file" accept="video/*" multiple data-t="video"></label>
+      <label class="up">+ Audio<input type="file" accept="audio/*" multiple data-t="audio"></label>
+    </div>
+    <div id="notice" hidden></div>
+    <h2>Vidéos</h2><div id="l-video" class="list"></div>
+    <h2>Images</h2><div id="l-image" class="list"></div>
+    <h2>Audio</h2><div id="l-audio" class="list"></div>
+  </section>
+  <script src="/app.js?v=7"></script>
 </body>
 </html>
