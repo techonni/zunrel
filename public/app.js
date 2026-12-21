@@ -11,174 +11,9 @@ eyeoff:'<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6
 loop:'<svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',
 del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'};
 let S=1,items=[],sel=null,maxZ=1;
-const els=new Map(),urls=new Map(),blobs=new Map(),buffers=new Map(),vidAudio=new Map();
+const els=new Map(),urls=new Map();
 
-// ---------- Shared Web Audio Mixer (iOS Safari simultaneous playback) ----------
-let actx=null;
-function ensureAudioCtx(){
-  if(!actx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)actx=new AC()}
-  if(actx&&actx.state==="suspended")actx.resume().catch(()=>{});
-  return actx;
-}
-addEventListener("pointerdown",()=>{if(actx&&actx.state==="suspended")actx.resume().catch(()=>{})},{passive:true});
-
-function decodeFor(m){
-  if(buffers.has(m.id))return buffers.get(m.id);
-  const blob=blobs.get(m.id),ctx=ensureAudioCtx();
-  if(!blob||!ctx)return Promise.resolve(null);
-  const p=blob.arrayBuffer().then(ab=>new Promise(res=>{
-    try{
-      const r=ctx.decodeAudioData(ab.slice(0),buf=>res(buf),()=>res(null));
-      if(r&&typeof r.then==="function")r.then(res,()=>res(null));
-    }catch(_){res(null)}
-  })).catch(()=>null);
-  buffers.set(m.id,p);
-  return p;
-}
-
-function stopVidAudio(m){
-  const va=vidAudio.get(m.id);
-  if(!va)return;
-  try{va.src.onended=null;va.src.stop()}catch(_){}
-  try{va.src.disconnect();va.gain.disconnect()}catch(_){}
-  vidAudio.delete(m.id);
-}
-
-function syncVidAudioGain(m){
-  const va=vidAudio.get(m.id);
-  if(va)va.gain.gain.value=m.muted?0:m.volume;
-}
-
-function startVidAudio(m,notify){
-  if(m.muted||!playing(m)){stopVidAudio(m);return}
-  const ctx=ensureAudioCtx();if(!ctx)return;
-  decodeFor(m).then(buf=>{
-    if(!buf){
-      if(notify)note("Audio vidéo non disponible sur cet appareil (vidéo lue sans son).");
-      return;
-    }
-    if(m.muted||!playing(m))return;
-    const v=mediaOf(m);if(!v)return;
-    stopVidAudio(m);
-    const src=ctx.createBufferSource();
-    src.buffer=buf;
-    src.loop=!!m.loop;
-    const gain=ctx.createGain();
-    gain.gain.value=m.muted?0:m.volume;
-    src.connect(gain);gain.connect(ctx.destination);
-    const off=buf.duration>0?(Math.max(0,v.currentTime)%buf.duration):0;
-    vidAudio.set(m.id,{src,gain});
-    src.onended=()=>{const cur=vidAudio.get(m.id);if(cur&&cur.src===src)vidAudio.delete(m.id)};
-    try{src.start(0,off)}catch(_){vidAudio.delete(m.id)}
-  });
-}
-
-function createAudioTrack(m,url){
-  const tr={
-    isWebAudio:true,buf:null,src:null,gain:null,fallback:null,
-    _playing:false,_offset:0,_startedAt:0,
-    get paused(){return this.fallback?this.fallback.paused:!this._playing},
-    get ended(){return this.fallback?this.fallback.ended:false},
-    get duration(){
-      if(this.buf)return this.buf.duration;
-      if(this.fallback&&isFinite(this.fallback.duration))return this.fallback.duration;
-      return 0;
-    },
-    get currentTime(){
-      if(this.fallback)return this.fallback.currentTime;
-      if(this._playing&&this.buf&&actx){
-        const t=this._offset+(actx.currentTime-this._startedAt);
-        return m.loop&&this.buf.duration>0?(t%this.buf.duration):Math.min(this.buf.duration,t);
-      }
-      return this._offset;
-    },
-    set currentTime(val){
-      const d=this.duration;
-      const next=Math.max(0,d?Math.min(d,val):val);
-      if(this.fallback){this.fallback.currentTime=next;return}
-      this._offset=next;
-      if(this._playing&&this.buf)this._startNode(this.buf);
-    },
-    _stopNode(){
-      if(this.src){
-        try{this.src.onended=null;this.src.stop()}catch(_){}
-        try{this.src.disconnect()}catch(_){}
-        this.src=null;
-      }
-      if(this.gain){try{this.gain.disconnect()}catch(_){}this.gain=null}
-    },
-    _startNode(buf){
-      const ctx=ensureAudioCtx();if(!ctx)return;
-      this._stopNode();
-      const src=ctx.createBufferSource();
-      src.buffer=buf;
-      src.loop=!!m.loop;
-      const gain=ctx.createGain();
-      gain.gain.value=m.muted?0:m.volume;
-      src.connect(gain);gain.connect(ctx.destination);
-      const off=buf.duration>0?(this._offset%buf.duration):0;
-      this._offset=off;
-      this._startedAt=ctx.currentTime;
-      this.src=src;this.gain=gain;
-      src.onended=()=>{
-        if(this.src===src&&!m.loop&&this._playing){
-          this._playing=false;this.src=null;this._offset=0;refresh();
-        }
-      };
-      try{src.start(0,off)}catch(_){this._playing=false;this.src=null}
-    },
-    play(){
-      ensureAudioCtx();
-      if(this.fallback){
-        this.fallback.loop=!!m.loop;this.fallback.muted=!!m.muted;this.fallback.volume=m.volume;
-        const p=this.fallback.play();refresh();return p;
-      }
-      this._playing=true;
-      refresh();
-      if(this.buf){this._startNode(this.buf);return Promise.resolve()}
-      return decodeFor(m).then(buf=>{
-        if(!this._playing)return;
-        if(buf){this.buf=buf;this._startNode(buf);syncSeek()}
-        else{
-          const a=new Audio(url);
-          a.preload="auto";a.loop=!!m.loop;a.muted=!!m.muted;a.volume=m.volume;
-          hookAudioFallback(a);
-          this.fallback=a;
-          this._playing=false;
-          a.play().catch(()=>{});
-          refresh();
-        }
-      });
-    },
-    pause(){
-      if(this.fallback){this.fallback.pause();refresh();return}
-      if(this._playing){this._offset=this.currentTime;this._playing=false}
-      this._stopNode();
-      refresh();
-    },
-    syncGain(){
-      if(this.gain)this.gain.gain.value=m.muted?0:m.volume;
-      if(this.fallback){this.fallback.muted=!!m.muted;this.fallback.volume=m.volume}
-    },
-    syncLoop(){
-      if(this.src)this.src.loop=!!m.loop;
-      if(this.fallback)this.fallback.loop=!!m.loop;
-    },
-    destroy(){
-      this._playing=false;this._stopNode();
-      if(this.fallback){this.fallback.pause();this.fallback.removeAttribute("src");this.fallback.load&&this.fallback.load();this.fallback=null}
-    }
-  };
-  return tr;
-}
-
-function hookAudioFallback(a){
-  a.addEventListener("play",refresh);a.addEventListener("pause",refresh);a.addEventListener("ended",refresh);
-  a.addEventListener("timeupdate",syncSeek);a.addEventListener("loadedmetadata",syncSeek);
-}
-
-setInterval(()=>{if(sel&&sel.type==="audio"&&playing(sel))syncSeek()},200);
-
+function hookAudio(a){a.addEventListener("play",refresh);a.addEventListener("pause",refresh);a.addEventListener("ended",refresh);a.addEventListener("timeupdate",syncSeek);a.addEventListener("loadedmetadata",syncSeek)}
 // ---------- IndexedDB ----------
 let dbp;function db(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open("dreamboard",1);r.onupgradeneeded=()=>{r.result.createObjectStore("files");r.result.createObjectStore("items",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 async function tx(store,mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction(store,mode),s=t.objectStore(store);const r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)})}
@@ -207,18 +42,16 @@ function place(m){const e=els.get(m.id);if(!e||m.type==="audio")return;Object.as
 // ---------- Items ----------
 function mediaOf(m){const e=els.get(m.id);return m.type==="audio"?e:e&&e.querySelector("video")}
 function build(m,blob){
-  const u=URL.createObjectURL(blob);urls.set(m.id,u);blobs.set(m.id,blob);
-  if(m.type==="audio"){els.set(m.id,createAudioTrack(m,u));return}
+  const u=URL.createObjectURL(blob);urls.set(m.id,u);
+  if(m.type==="audio"){const a=new Audio();a.preload="metadata";a.src=u;a.loop=!!m.loop;a.muted=!!m.muted;a.volume=m.volume;hookAudio(a);els.set(m.id,a);return}
   const e=document.createElement("div");e.className="it";e.dataset.id=m.id;
-  if(m.type==="image"){const i=new Image();i.src=u;i.alt="";i.draggable=false;e.appendChild(i)}
+  if(m.type==="image"){const i=new Image();i.decoding="async";i.alt="";i.draggable=false;i.src=u;e.appendChild(i)}
   else{
     const v=document.createElement("video");
-    v.src=u;
-    // ALWAYS keep DOM <video> muted + playsinline so iOS Safari allows unlimited simultaneous videos
-    v.muted=true;v.defaultMuted=true;v.setAttribute("muted","");
     v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");
-    v.preload="metadata";v.loop=!!m.loop;
-    e.appendChild(v);hookVideo(v,m);
+    v.preload="metadata";v.muted=!!m.muted;v.defaultMuted=!!m.muted;if(m.muted)v.setAttribute("muted","");
+    v.loop=!!m.loop;v.volume=m.volume;v.src=u;
+    e.appendChild(v);hookAudio(v);
     const p=document.createElement("button");p.className="pl";p.innerHTML=I.play;p.setAttribute("aria-label","Lire");
     p.addEventListener("pointerdown",ev=>ev.stopPropagation());
     p.addEventListener("click",ev=>{ev.stopPropagation();toggle(m)});
@@ -227,31 +60,11 @@ function build(m,blob){
   for(const c of["nw","ne","sw","se"]){const h=document.createElement("div");h.className="h "+c;h.dataset.c=c;e.appendChild(h)}
   e.addEventListener("pointerdown",ev=>itemDown(ev,m));page.appendChild(e);els.set(m.id,e);place(m);
 }
-function hookVideo(v,m){
-  let lastT=0;
-  v.addEventListener("play",()=>{if(!m.muted)startVidAudio(m,false);refresh()});
-  v.addEventListener("pause",()=>{stopVidAudio(m);refresh()});
-  v.addEventListener("ended",()=>{stopVidAudio(m);refresh()});
-  v.addEventListener("seeked",()=>{if(playing(m)&&!m.muted)startVidAudio(m,false);syncSeek()});
-  v.addEventListener("loadedmetadata",syncSeek);
-  v.addEventListener("timeupdate",()=>{
-    if(lastT>v.currentTime+0.5&&playing(m)&&!m.muted)startVidAudio(m,false);
-    lastT=v.currentTime;
-    syncSeek();
-  });
-}
 function playing(m){const x=mediaOf(m);return !!x&&!x.paused&&!x.ended}
 function play(m){
-  ensureAudioCtx();
   const x=mediaOf(m);if(!x)return;
-  if(m.type==="video"){
-    x.muted=true;x.defaultMuted=true;
-    const p=x.play();
-    if(p&&p.catch)p.catch(e=>console.warn(e));
-    if(!m.muted)startVidAudio(m,false);
-  }else{
-    x.play();
-  }
+  const p=x.play();
+  if(p&&p.catch)p.catch(e=>{if(m.type==="video"&&!x.muted){x.muted=true;m.muted=true;saveSoon(m);x.play().catch(()=>{});note("Vidéo lancée en muet : touchez 🔊 pour le son.");refresh()}else console.warn(e)});
 }
 function toggle(m){const x=mediaOf(m);if(!x)return;x.paused?play(m):x.pause()}
 async function addFiles(files,type){let n=items.length;
@@ -266,15 +79,9 @@ function aspect(f,type){return new Promise(res=>{const u=URL.createObjectURL(f),
  if(type==="image"){const i=new Image();i.onload=()=>done(i.naturalWidth/i.naturalHeight);i.onerror=()=>done(1);i.src=u}
  else{const v=document.createElement("video");v.preload="metadata";v.muted=true;v.playsInline=true;v.onloadedmetadata=()=>done(v.videoWidth/v.videoHeight);v.onerror=()=>done(16/9);setTimeout(()=>done(16/9),4000);v.src=u}})}
 async function remove(m){
-  if(m.type==="video"){
-    stopVidAudio(m);
-    const v=mediaOf(m);if(v){v.pause();v.removeAttribute("src");v.load&&v.load()}
-  }else if(m.type==="audio"){
-    const tr=mediaOf(m);if(tr&&tr.destroy)tr.destroy();
-  }
+  const x=mediaOf(m);if(x){x.pause();x.removeAttribute("src");x.load&&x.load()}
   const e=els.get(m.id);if(e&&e.remove)e.remove();
-  els.delete(m.id);blobs.delete(m.id);buffers.delete(m.id);
-  URL.revokeObjectURL(urls.get(m.id));urls.delete(m.id);
+  els.delete(m.id);URL.revokeObjectURL(urls.get(m.id));urls.delete(m.id);
   items=items.filter(i=>i!==m);if(sel===m)select(null);
   try{await tx("files","readwrite",s=>s.delete(m.id));await tx("items","readwrite",s=>s.delete(m.id))}catch(e){console.warn(e)}
   refresh();
@@ -355,50 +162,20 @@ function placeTools(){
   placePill();
 }
 function seekBy(m,delta){
-  ensureAudioCtx();
+  
   const x=mediaOf(m);if(!x)return;
   const d=isFinite(x.duration)&&x.duration>0?x.duration:0;
   const next=d?Math.max(0,Math.min(d,x.currentTime+delta)):Math.max(0,x.currentTime+delta);
   x.currentTime=next;
   syncSeek();
 }
-function setMuted(m,muted){
-  ensureAudioCtx();
-  m.muted=!!muted;
-  if(m.type==="video"){
-    if(m.muted)stopVidAudio(m);
-    else if(playing(m))startVidAudio(m,true);
-    else decodeFor(m);
-  }else if(m.type==="audio"){
-    const tr=mediaOf(m);if(tr)tr.syncGain();
-  }
-  saveSoon(m);
-}
-function setVolume(m,vol){
-  m.volume=vol;
-  if(vol>0&&m.muted)m.muted=false;
-  if(m.type==="video"){
-    syncVidAudioGain(m);
-    if(!m.muted&&playing(m)&&!vidAudio.has(m.id))startVidAudio(m,false);
-  }else if(m.type==="audio"){
-    const tr=mediaOf(m);if(tr)tr.syncGain();
-  }
-  saveSoon(m);
-}
-function setLoop(m,loop){
-  m.loop=!!loop;
-  if(m.type==="video"){
-    const v=mediaOf(m);if(v)v.loop=m.loop;
-    const va=vidAudio.get(m.id);if(va)va.src.loop=m.loop;
-  }else if(m.type==="audio"){
-    const tr=mediaOf(m);if(tr)tr.syncLoop();
-  }
-  saveSoon(m);
-}
+function setMuted(m,muted){m.muted=!!muted;const x=mediaOf(m);if(x){x.muted=m.muted;if(m.type==="video"){x.defaultMuted=m.muted;if(m.muted)x.setAttribute("muted","");else x.removeAttribute("muted")}}saveSoon(m)}
+function setVolume(m,vol){m.volume=vol;const x=mediaOf(m);if(vol>0&&m.muted){m.muted=false;if(x)x.muted=false}if(x)x.volume=vol;saveSoon(m)}
+function setLoop(m,loop){m.loop=!!loop;const x=mediaOf(m);if(x)x.loop=m.loop;saveSoon(m)}
 
 dock.addEventListener("pointerdown",e=>e.stopPropagation());
 dock.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
-dkSeek.addEventListener("pointerdown",()=>{scrubbing=true;ensureAudioCtx()});
+dkSeek.addEventListener("pointerdown",()=>{scrubbing=true;});
 dkSeek.addEventListener("change",()=>{scrubbing=false});
 addEventListener("pointerup",()=>{scrubbing=false});
 dkSeek.addEventListener("input",()=>{
@@ -440,7 +217,7 @@ dock.addEventListener("click",e=>{
   else if(a==="del")remove(m);
   refresh();
 });
-function setVisible(m,v){m.visible=v;if(!v){const x=mediaOf(m);if(x)x.pause();if(m.type==="video")stopVidAudio(m);if(sel===m)select(null)}place(m);saveSoon(m);refresh()}
+function setVisible(m,v){m.visible=v;if(!v){const x=mediaOf(m);if(x)x.pause();if(sel===m)select(null)}place(m);saveSoon(m);refresh()}
 
 // ---------- Pointer: items ----------
 let drag=null;
@@ -464,8 +241,8 @@ let pan=null;stage.addEventListener("pointerdown",ev=>{if(ev.button>0)return;if(
 function openSheet(o){sheet.classList.toggle("open",o);sheet.setAttribute("aria-hidden",!o);scrim.hidden=!o;if(o){select(null);renderLists()}}
 fab.addEventListener("click",()=>openSheet(!sheet.classList.contains("open")));scrim.addEventListener("click",()=>openSheet(false));$("#close").addEventListener("click",()=>openSheet(false));
 sheet.querySelectorAll("input[type=file]").forEach(i=>i.addEventListener("change",async()=>{const f=[...i.files];i.value="";if(f.length)await addFiles(f,i.dataset.t)}));
-$("#all-on").addEventListener("click",()=>{ensureAudioCtx();for(const m of items)if(m.type==="audio"||m.visible)play(m);refresh()});
-$("#all-off").addEventListener("click",()=>{for(const m of items){const x=mediaOf(m);if(x)x.pause();if(m.type==="video")stopVidAudio(m)}refresh()});
+$("#all-on").addEventListener("click",()=>{for(const m of items)if(m.type==="audio"||m.visible)play(m);refresh()});
+$("#all-off").addEventListener("click",()=>{for(const m of items){const x=mediaOf(m);if(x)x.pause();}refresh()});
 function btn(html,cls,t,fn){const b=document.createElement("button");b.innerHTML=html;if(cls)b.className=cls;b.title=t;b.setAttribute("aria-label",t);b.addEventListener("click",fn);return b}
 function renderLists(){for(const t of["video","image","audio"]){const L=$("#l-"+t);L.innerHTML="";const arr=items.filter(i=>i.type===t);
  if(!arr.length){L.innerHTML='<div class="none">Aucun fichier</div>';continue}
@@ -508,7 +285,7 @@ function tickFocus(){
   if(rem<=0)exitFocus();
 }
 function startFocus(){
-  ensureAudioCtx();
+  
   inFocus=true;
   select(null);
   openSheet(false);
@@ -530,7 +307,7 @@ function exitFocus(){
   document.body.classList.remove("focus");
   fbar.hidden=true;
   fbar.classList.remove("lit");
-  for(const m of items){const x=mediaOf(m);if(x)x.pause();if(m.type==="video")stopVidAudio(m)}
+  for(const m of items){const x=mediaOf(m);if(x)x.pause();}
   releaseWake();
   refresh();
 }
@@ -544,5 +321,5 @@ addEventListener("keydown",ev=>{if(inFocus&&ev.key==="Escape")pokeFocus()});
  const metas=(await tx("items","readonly",s=>s.getAll()))||[];metas.sort((a,b)=>a.created-b.created);
  for(const m of metas){const b=await tx("files","readonly",s=>s.get(m.id));if(!b)continue;maxZ=Math.max(maxZ,m.z||1);items.push(m);build(m,b)}}
  catch(e){console.warn(e);note("Stockage local indisponible (navigation privée ?).")}refresh()})();
-window.__db={get items(){return items},get inFocus(){return inFocus},get actx(){return actx},get vidAudioCount(){return vidAudio.size},mediaOf,play,select,setMuted,startFocus,exitFocus};
+window.__db={get items(){return items},get inFocus(){return inFocus},mediaOf,play,select,setMuted,startFocus,exitFocus};
 })();
