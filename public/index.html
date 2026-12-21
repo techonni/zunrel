@@ -12,7 +12,7 @@
   <link rel="manifest" href="/manifest.webmanifest?v=7">
   <link rel="icon" href="/icon.svg?v=6" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=6">
-  <link rel="stylesheet" href="/style.css?v=9">
+  <link rel="stylesheet" href="/style.css?v=10">
 </head>
 <body>
   <div id="stage">
@@ -30,6 +30,12 @@
       <input id="dk-seek" type="range" min="0" max="1000" value="0" aria-label="Position">
       <button type="button" class="dk-sk" data-a="fwd" aria-label="Avancer de 5 secondes">+5s</button>
       <span id="dk-time">0:00 / 0:00</span>
+    </div>
+    <div id="dk-mix-row" class="dk-r" hidden>
+      <button type="button" id="dk-blend" class="dk-pill" data-a="blend" aria-label="Mélanger">Mélanger</button>
+      <span class="dk-lbl">Opacité</span>
+      <input id="dk-opa" type="range" min="20" max="100" value="100" aria-label="Opacité">
+      <span id="dk-opa-val">100%</span>
     </div>
     <div id="dk-img-row" class="dk-r" hidden>
       <span class="dk-lbl">Taille</span>
@@ -78,6 +84,6 @@
     <h2>Images</h2><div id="l-image" class="list"></div>
     <h2>Audio</h2><div id="l-audio" class="list"></div>
   </section>
-  <script src="/app.js?v=9"></script>
+  <script src="/app.js?v=10"></script>
 </body>
 </html>
